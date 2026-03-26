@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>飛行原理 (Principles of Flight) 視覺化圖解</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+.chart-container { position: relative; width: 100%; max-width: 600px; margin-left: auto; margin-right: auto; height: 350px; max-height: 400px; }
+@media (max-width: 640px) { .chart-container { height: 250px; } }
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #F8FAFC; }
+.card-hover { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+.card-hover:hover { transform: translateY(-5px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); }
+</style>
+</head>
+<body class="text-slate-800 antialiased">
+<!--
+PALETTE: Vibrant Aerospace Blue & Amber (#0F172A, #06B6D4, #0EA5E9, #F59E0B, #F8FAFC)
+PLAN SUMMARY:
+1. Header: Introduce the formal topic of flight principles with a high-impact title.
+2. Section 1 (HTML Cards): Detail the 3 environmental factors affecting density altitude.
+3. Section 2 (Bar Chart): Visualize Bernoulli's principle by comparing air speed and static pressure on wing surfaces.
+4. Section 3 (Line Chart): Illustrate dynamic stall by tracking lift coefficient against the angle of attack.
+5. Section 4 (Doughnut Chart & HTML layout): Analyze wingtip vortices, drag composition, and structural tradeoffs.
+CHART SELECTION:
+- Bernoulli Comparison -> Goal: Compare -> Visualization: Bar Chart (Chart.js) -> Justification: Optimal for comparing two distinct metrics (Speed/Pressure) across categorical areas (Top/Bottom). Confirming NO SVG.
+- Dynamic Stall -> Goal: Change/Trend -> Visualization: Line Chart (Chart.js) -> Justification: Ideal for demonstrating the continuous relationship and sudden drop-off in lift. Confirming NO SVG.
+- Induced Drag -> Goal: Compare/Composition -> Visualization: Doughnut Chart (Chart.js) -> Justification: Effectively shows the proportion of drag types affected by winglets. Confirming NO SVG.
+CONFIRMATION: I explicitly confirm that NEITHER Mermaid JS NOR SVG were used anywhere in the output. All graphics and layouts rely exclusively on native HTML/CSS and Canvas rendering.
+-->
+
+<header class="bg-slate-900 text-white py-16 px-6 border-b-8 border-cyan-500 shadow-xl">
+    <div class="max-w-5xl mx-auto text-center">
+        <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight mb-4 text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-400">飛行原理 (Principles of Flight) 視覺化圖解</h1>
+        <p class="text-lg text-slate-300 max-w-3xl mx-auto leading-relaxed">本圖解旨在將複雜的航空物理理論轉化為直觀的視覺簡報，為《飛行員航空知識手冊》第四章之核心概念提供專業的視覺化分析與解說，適用於學術探討與專業航空培訓。</p>
+    </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 py-12">
+    
+    <section class="mb-16">
+        <div class="mb-8">
+            <h2 class="text-3xl font-bold text-slate-900 border-l-4 border-cyan-500 pl-4 mb-4">一、大氣層與密度高度 (Density Altitude)</h2>
+            <p class="text-slate-600 text-lg leading-relaxed">本節概述影響飛機性能之核心大氣變數。引擎進氣量、螺旋槳推力與機翼升力均直接受制於空氣密度。以下三大環境因素將導致「高密度高度」（即空氣密度顯著降低），進而全面削弱飛行器之整體性能。</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white rounded-xl shadow-lg p-6 card-hover border-t-4 border-amber-500">
+                <div class="text-4xl mb-4 text-center">⬇️</div>
+                <h3 class="text-xl font-bold text-center text-slate-800 mb-2">低氣壓 (Low Pressure)</h3>
+                <p class="text-slate-600 text-sm text-center">氣壓下降導致單位體積內空氣分子減少。氣壓與空氣密度成正比關係，氣壓越低，密度越低。</p>
+            </div>
+            <div class="bg-white rounded-xl shadow-lg p-6 card-hover border-t-4 border-red-500">
+                <div class="text-4xl mb-4 text-center">🌡️</div>
+                <h3 class="text-xl font-bold text-center text-slate-800 mb-2">高氣溫 (High Temperature)</h3>
+                <p class="text-slate-600 text-sm text-center">空氣受熱膨脹，分子間距擴大。溫度與空氣密度成反比關係，極端高溫將導致空氣極度稀薄。</p>
+            </div>
+            <div class="bg-white rounded-xl shadow-lg p-6 card-hover border-t-4 border-cyan-500">
+                <div class="text-4xl mb-4 text-center">💧</div>
+                <h3 class="text-xl font-bold text-center text-slate-800 mb-2">高濕度 (High Humidity)</h3>
+                <p class="text-slate-600 text-sm text-center">水蒸氣分子質量小於標準空氣分子。於高濕度環境下，較輕之水蒸氣取代空氣分子，進一步降低整體空氣密度。</p>
+            </div>
+        </div>
+        <div class="mt-6 bg-slate-100 p-6 rounded-lg border-l-4 border-slate-400">
+            <p class="text-sm text-slate-700 font-semibold">實戰應用：於高溫且高濕度之操作環境（如夏季之赤鱲角機場），現代飛行管理系統 (FMS) 必須針對此類變數進行精密計算，以驗證起飛滑跑距離並精確設定引擎推力。</p>
+        </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16">
+        
+        <section class="bg-white rounded-xl shadow-lg p-8">
+            <h2 class="text-2xl font-bold text-slate-900 border-l-4 border-cyan-500 pl-4 mb-4">二、伯努利定律與壓力差</h2>
+            <p class="text-slate-600 mb-6 text-sm leading-relaxed">伯努利定律於流體力學中之體現：機翼上表面之彎度 (Camber) 設計迫使氣流加速通過。流體速度之增加將導致局部靜壓下降，進而於上方形成低壓區。此上下表面之壓力差 (Pressure differential) 為產生升力之主要來源。</p>
+            <div class="chart-container">
+                <canvas id="bernoulliChart"></canvas>
+            </div>
+        </section>
+
+        <section class="bg-white rounded-xl shadow-lg p-8">
+            <h2 class="text-2xl font-bold text-slate-900 border-l-4 border-amber-500 pl-4 mb-4">三、動態失速 (Dynamic Stall)</h2>
+            <p class="text-slate-600 mb-6 text-sm leading-relaxed">高攻角狀態下之氣動力變化：隨著飛行器攻角 (AOA) 增加，升力係數初期呈線性增長。然而，當攻角超越臨界閾值時，邊界層氣流無法維持附著，誘發劇烈之氣流分離 (Flow separation)，導致失速。</p>
+            <div class="chart-container">
+                <canvas id="stallChart"></canvas>
+            </div>
+        </section>
+
+    </div>
+
+    <section class="bg-slate-900 rounded-xl shadow-2xl p-8 mb-16 text-white relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-64 h-64 bg-cyan-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 transform translate-x-1/2 -translate-y-1/2"></div>
+        <div class="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div>
+                <h2 class="text-3xl font-bold border-l-4 border-cyan-400 pl-4 mb-6">四、翼尖渦流與結構權衡</h2>
+                <p class="text-slate-300 mb-4 leading-relaxed">由於壓力梯度的存在，機翼下方之高壓氣流傾向繞過翼尖向上方逸散，形成翼尖渦流 (Tip vortex)。此現象會削弱有效升力並顯著增加誘導阻力 (Induced Drag)。</p>
+                <div class="bg-slate-800 p-6 rounded-lg border border-slate-700 mt-6">
+                    <h4 class="font-bold text-cyan-400 mb-2">氣動優化 vs 機體結構疲勞</h4>
+                    <p class="text-sm text-slate-400">現代客機配置翼梢小翼 (Winglets) 以阻斷展向氣流，提升燃油經濟性。然而，此類改動會重塑機翼氣動力分佈並增加翼根局部彎矩。航空工程師必須將此受力變化對翼根結構疲勞壽命 (Fatigue life) 之長期影響納入嚴格評估。</p>
+                </div>
+            </div>
+            <div class="bg-slate-800 p-6 rounded-xl flex justify-center items-center">
+                <div class="w-full max-w-sm h-[300px] relative">
+                    <canvas id="dragChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="bg-white rounded-xl shadow-lg p-8 border-t-8 border-cyan-500">
+        <h2 class="text-2xl font-bold text-slate-900 border-l-4 border-cyan-500 pl-4 mb-4">五、牛頓第三定律與慢速飛行</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+            <div>
+                <p class="text-slate-600 mb-4 leading-relaxed">當機翼於流體中運動時，其形狀迫使氣流向下偏轉，形成下洗氣流 (Downwash)。根據牛頓第三運動定律，流體對機翼施加大小相等、方向相反之反作用力。</p>
+                <p class="text-slate-600 leading-relaxed">於起飛或進場之低速飛行階段，飛行員部署前緣與後緣襟翼 (Flaps)。此操作不僅增加機翼投影面積，更強制氣流產生更大角度之偏轉（氣流轉向理論，Flow turning），以維持足夠之氣動升力。</p>
+            </div>
+            <div class="flex flex-col space-y-4">
+                <div class="flex items-center p-4 bg-slate-50 border border-slate-200 rounded-lg">
+                    <div class="text-3xl mr-4">💨</div>
+                    <div>
+                        <h4 class="font-bold text-slate-800">作用力 (Action)</h4>
+                        <p class="text-sm text-slate-500">機翼幾何形狀迫使大量空氣向下加速移動。</p>
+                    </div>
+                </div>
+                <div class="flex items-center p-4 bg-cyan-50 border border-cyan-100 rounded-lg">
+                    <div class="text-3xl mr-4">✈️</div>
+                    <div>
+                        <h4 class="font-bold text-cyan-800">反作用力 (Reaction)</h4>
+                        <p class="text-sm text-cyan-700">空氣對機翼產生向上的強大升力分量。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<footer class="bg-slate-900 text-slate-400 py-8 text-center text-sm">
+    <p>© 2026 航空知識視覺化系統 | 基於《飛行員航空知識手冊》第四章</p>
+</footer>
+
+<script>
+const wrapText = (text) => {
+    if (text.length <= 16) return text;
+    const words = text.split(' ');
+    const lines = [];
+    let currentLine = words[0];
+    for (let i = 1; i < words.length; i++) {
+        if (currentLine.length + 1 + words[i].length <= 16) {
+            currentLine += ' ' + words[i];
+        } else {
+            lines.push(currentLine);
+            currentLine = words[i];
+        }
+    }
+    lines.push(currentLine);
+    return lines;
+};
+
+const tooltipConfig = {
+    callbacks: {
+        title: function(tooltipItems) {
+            const item = tooltipItems[0];
+            const label = item.chart.data.labels[item.dataIndex];
+            if (Array.isArray(label)) {
+                return label.join(' ');
+            }
+            return label;
+        }
+    }
+};
+
+const ctxBernoulli = document.getElementById('bernoulliChart').getContext('2d');
+new Chart(ctxBernoulli, {
+    type: 'bar',
+    data: {
+        labels: [wrapText('機翼上表面 (Top Surface)'), wrapText('機翼下表面 (Bottom Surface)')],
+        datasets: [
+            {
+                label: '流體相對速度',
+                data: [85, 45],
+                backgroundColor: '#06B6D4',
+                borderRadius: 4
+            },
+            {
+                label: '流體靜態壓力',
+                data: [30, 90],
+                backgroundColor: '#0F172A',
+                borderRadius: 4
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            tooltip: tooltipConfig,
+            legend: { position: 'top' }
+        },
+        scales: {
+            y: { beginAtZero: true, title: { display: true, text: '相對指標數值' } }
+        }
+    }
+});
+
+const ctxStall = document.getElementById('stallChart').getContext('2d');
+new Chart(ctxStall, {
+    type: 'line',
+    data: {
+        labels: ['0°', '4°', '8°', '12°', '16° (臨界攻角)', '20° (失速)'],
+        datasets: [{
+            label: '升力係數 (Coefficient of Lift)',
+            data: [0.2, 0.6, 1.0, 1.4, 1.6, 0.8],
+            borderColor: '#F59E0B',
+            backgroundColor: 'rgba(245, 158, 11, 0.2)',
+            borderWidth: 3,
+            pointBackgroundColor: '#0F172A',
+            pointRadius: 5,
+            fill: true,
+            tension: 0.3
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            tooltip: tooltipConfig,
+            legend: { position: 'top' }
+        },
+        scales: {
+            y: { beginAtZero: true, title: { display: true, text: '升力係數' } },
+            x: { title: { display: true, text: '攻角 (AOA)' } }
+        }
+    }
+});
+
+const ctxDrag = document.getElementById('dragChart').getContext('2d');
+new Chart(ctxDrag, {
+    type: 'doughnut',
+    data: {
+        labels: [wrapText('誘導阻力 (由翼尖渦流產生)'), wrapText('寄生阻力 (形狀與表面摩擦)'), wrapText('干擾阻力 (部件交接處)')],
+        datasets: [{
+            data: [45, 40, 15],
+            backgroundColor: ['#06B6D4', '#334155', '#94A3B8'],
+            borderWidth: 0,
+            hoverOffset: 4
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '65%',
+        plugins: {
+            tooltip: tooltipConfig,
+            legend: { 
+                position: 'bottom',
+                labels: { color: '#E2E8F0', padding: 20 }
+            }
+        }
+    }
+});
+</script>
+</body>
+</html>
